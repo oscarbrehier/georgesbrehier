@@ -166,7 +166,7 @@ export function GalleryItem({
 
 					<div className="relative w-full h-full">
 						<Image
-							src={item.image_url}
+							src={item.media_url}
 							alt="image"
 							fill
 							className="object-contain"

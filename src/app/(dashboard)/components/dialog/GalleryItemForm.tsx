@@ -21,7 +21,7 @@ interface FormState {
 
 const initialForm = {
 	title: "",
-	image_url: "",
+	media_url: "",
 	description: "",
 	width: 0,
 	height: 0,
@@ -36,7 +36,7 @@ export function GalleryItemForm({
 		id: string;
 		collectionId: string;
 		title: string;
-		image_url: string;
+		media_url: string;
 		description?: string;
 		width?: number;
 		height?: number;
@@ -47,7 +47,7 @@ export function GalleryItemForm({
 
 	const [formData, setFormData] = useState({
 		title: data.title ?? "",
-		image_url: data.image_url ?? "",
+		media_url: data.media_url ?? "",
 		description: data.description ?? "",
 		width: data.width ?? 0,
 		height: data.height ?? 0,
@@ -201,7 +201,7 @@ export function GalleryItemForm({
 			<div className="h-full flex items-center bg-neutral-200 rounded-md">
 				<img
 					className="w-40"
-					src={data.image_url}
+					src={data.media_url}
 					alt=""
 				/>
 			</div>

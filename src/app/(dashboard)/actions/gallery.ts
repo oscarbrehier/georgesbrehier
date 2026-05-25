@@ -10,7 +10,7 @@ export async function updateGalleryItem(
 	data: {
 		title?: string;
 		description?: string;
-		image_url?: string;
+		media_url?: string;
 		width?: number;
 		height?: number;
 	},

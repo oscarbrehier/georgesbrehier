@@ -9,11 +9,11 @@ cloudinary.config({
 	api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-export interface UploadImageState {
+export interface UploadMediaState {
 	data: null | {
 		url: string | null;
-		image_width?: number;
-		image_height?: number;
+		media_width?: number;
+		media_height?: number;
 		media_type?: "image" | "video";
 		duration?: number;
 		cloudinary_public_id?: string;
@@ -21,14 +21,14 @@ export interface UploadImageState {
 	error: string | null;
 };
 
-export async function uploadImage(file: File): Promise<UploadImageState> {
+export async function uploadMedia(file: File): Promise<UploadMediaState> {
 
 	if (!file) return { data: null, error: "No was file uploaded" };
 
-	 const isVideo = file.type.startsWith("video/");
-    const isImage = file.type.startsWith("image/");
+	const isVideo = file.type.startsWith("video/");
+	const isImage = file.type.startsWith("image/");
 
-	if (!isVideo || !isImage) {
+	if (!isVideo && !isImage) {
 		return { data: null, error: "File must be an image or a video" };
 	};
 
@@ -44,13 +44,13 @@ export async function uploadImage(file: File): Promise<UploadImageState> {
 			resource_type: "auto"
 		});
 
-		todo: video support
-
 		return {
 			data: {
 				url: res.secure_url,
-				image_width: res.width,
-				image_height: res.height,
+				media_width: res.width,
+				media_height: res.height,
+				media_type: res.resource_type as "image" | "video",
+				duration: res.duration,
 				cloudinary_public_id: res.public_id,
 			},
 			error: null
@@ -58,8 +58,8 @@ export async function uploadImage(file: File): Promise<UploadImageState> {
 
 	} catch (err) {
 
-    console.error("Cloudinary image upload failed:", err);
-    captureException(err);
+		console.error("Cloudinary image upload failed:", err);
+		captureException(err);
 
 		const message = err instanceof Error ? err.message : "Upload failed";
 		return { data: null, error: message };

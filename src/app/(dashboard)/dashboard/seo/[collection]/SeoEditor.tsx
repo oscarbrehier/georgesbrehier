@@ -106,7 +106,7 @@ export function SeoEditor({
 
 						<ImageGallery
 							images={imageGallery}
-							onSelect={(e) => handleChange("seo_og_image_url", e.image_url)}
+							onSelect={(e) => handleChange("seo_og_image_url", e.media_url)}
 						/>
 
 						<SeoPreview seo={seo} />

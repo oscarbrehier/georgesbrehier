@@ -26,7 +26,7 @@ export function GalleryMarkup({
 							className={cn(
 								"cursor-pointer",
 								c.id != currentCollection &&
-									"text-neutral-500 hover:text-black transition-all",
+								"text-neutral-500 hover:text-black transition-all",
 							)}
 						>
 							<p className="text-xl">{c.title}</p>
@@ -55,19 +55,32 @@ export function GalleryMarkup({
 								data-itemid={item.id}
 								className="relative h-[80%] w-auto flex flex-col transition-[width,height] ease-in-out duration-300"
 								style={{
-									aspectRatio: `${item.image_width} / ${item.image_height}`,
+									aspectRatio: `${item.media_width} / ${item.media_height}`,
 								}}
 							>
 								<div className="relative flex-1 w-full">
-									<Image
-										src={item.image_url}
-										alt={item.title}
-										fill
-										sizes="(max-height: 60vh) 50vw, 100vw"
-										className="gallery-image cursor-pointer object-contain h-full w-auto"
-										loading={idx < 3 ? "eager" : "lazy"}
-									/>
+									{item.media_type == "image" ? (
+
+										<Image
+											src={item.media_url}
+											alt={item.title}
+											fill
+											sizes="(max-height: 60vh) 50vw, 100vw"
+											className="gallery-image cursor-pointer object-contain h-full w-auto"
+											loading={idx < 3 ? "eager" : "lazy"}
+										/>
+
+									) : (
+
+										<video
+											src={item.media_url}
+											className="gallery-image cursor-pointer object-contain h-full w-auto"
+											controls
+										/>
+
+									)}
 								</div>
+
 								<div className="w-full mt-2 absolute top-full left-0">
 									<p className="text-neutral-600">{item.title}</p>
 									<div className="space-y-0.5 mt-0.5">

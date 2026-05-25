@@ -1,4 +1,6 @@
 declare global {
+	type MediaType = "image" | "video";
+
 	interface GalleryImageItem {
 		id?: number;
 		url: string;
@@ -9,11 +11,13 @@ declare global {
 		id: string;
 		title: string;
 		description: string;
-		image_url: string;
-		image_width: number;
-    image_height: number;
-    height: number;
-    width: number;
+		media_url: string;
+		media_width: number;
+		media_height: number;
+		media_type: MediaType;
+		duration?: number;
+		height: number;
+		width: number;
 		section: string;
 		position: number;
 		created_at: string;

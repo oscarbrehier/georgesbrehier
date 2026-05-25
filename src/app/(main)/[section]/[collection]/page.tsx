@@ -191,7 +191,7 @@ export default async function Page({
 		"dateModified": galleryItems.length > 0 ? galleryItems[galleryItems.length - 1].created_at : undefined,
 		"image": galleryItems.slice(0, 20).map((image: GalleryItem) => ({
 			"@type": "ImageObject",
-			"contentUrl": image.image_url,
+			"contentUrl": image.media_url,
 			"name": image.title,
 			"description": image.description || image.title,
 			"datePublished": image.created_at,

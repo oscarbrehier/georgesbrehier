@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 import { Upload as UploadIcon, Trash2, Loader2, X, ArrowLeft } from "lucide-react";
 import { ArtworkMetadata, useUploadFormStore } from "@/stores/useUploadForm";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
-import { uploadImage } from "@/app/(dashboard)/actions/uploadImage";
+import { uploadMedia } from "@/app/(dashboard)/actions/media";
 import { uploadToGalleryBatch } from "@/app/(dashboard)/actions/uploadToGallery";
-import { MAX_BODY_SIZE } from "@/utils/constants";
+import { MAX_IMAGE_SIZE, MAX_VIDEO_SIZE } from "@/utils/constants";
 import { FileSelector } from "./FileSelector";
 import { Button } from "@/components/ui/button";
 import { ImageCard } from "./ImageCard";
@@ -16,6 +16,7 @@ import { UploadDestionation } from "./UploadDestination";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { FILE } from "dns";
+import { uploadDirect } from "@/utils/cloudinary";
 
 export interface UploadProgress {
 	filename: string
@@ -26,6 +27,31 @@ export interface UploadProgress {
 export interface ImageFile extends File {
 	id: string;
 	preview: string;
+};
+
+async function runWithConcurrency<T, R>(
+	items: T[],
+	worker: (item: T) => Promise<R>,
+	limit: number
+): Promise<R[]> {
+
+	const results: R[] = new Array(items.length);
+	let cursor = 0;
+
+	async function runner() {
+
+		while (cursor < items.length) {
+			const index = cursor++;
+			results[index] = await worker(items[index]);
+		};
+
+	};
+
+	const runners = Array.from({ length: Math.min(limit, items.length) }, runner);
+	await Promise.all(runners);
+
+	return results;
+
 };
 
 export function Upload({
@@ -104,9 +130,13 @@ export function Upload({
 
 		Array.from(files).forEach((file) => {
 
-			if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) return;
+			const isImage = file.type.startsWith("image/");
+			const isVideo = file.type.startsWith("video/");
+			if (!isImage && !isVideo) return;
 
-			if (file.size > MAX_BODY_SIZE) {
+			let limit = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
+
+			if (file.size > limit) {
 				rejectedFiles.push(`${file.name} (${toMB(file.size)}MB)`);
 				return;
 			};
@@ -124,9 +154,15 @@ export function Upload({
 		});
 
 		if (rejectedFiles.length > 0) {
-			setFileError(`Skipped ${rejectedFiles.length} file(s) over ${toMB(MAX_BODY_SIZE)}MB: ${rejectedFiles.join(", ")}`);
+
+			setFileError(
+				`Skipped ${rejectedFiles.length} file(s) — images must be under ${toMB(MAX_IMAGE_SIZE)}MB, videos under ${toMB(MAX_VIDEO_SIZE)}MB: ${rejectedFiles.join(", ")}`
+			);
+
 			setTimeout(() => setFileError(null), 5000);
+
 			if (items.length === 0) return;
+
 		};
 
 		if (items.length === 0 && rejectedFiles.length === 0) {
@@ -184,10 +220,7 @@ export function Upload({
 
 		setUploadProgress(initalProgress);
 
-		const uploadItems: any[] = [];
-		let hasError = false;
-
-		for (const galleryItem of formData.items) {
+		const uploadOne = async (galleryItem: ArtworkMetadata) => {
 
 			const itemId = galleryItem.id;
 
@@ -196,73 +229,77 @@ export function Upload({
 				[itemId]: { ...prev[itemId], status: "uploading" }
 			}));
 
-			const { data: cloudData, error: imageError } = await uploadImage(galleryItem.file);
+			const { data: cloudData, error: uploadErr } = await uploadDirect(galleryItem.file);
 
-			if (imageError || !cloudData?.url) {
-
+			if (uploadErr || !cloudData?.url) {
 				setUploadProgress(prev => ({
 					...prev,
-					[itemId]: { ...prev[itemId], status: "error", error: imageError || "Storage failed" }
+					[itemId]: { ...prev[itemId], status: "error", error: uploadErr || "Storage failed" }
 				}));
+				return null;
+			}
 
-				hasError = true;
-				continue;
-
-			};
-
-			uploadItems.push({
+			return {
 				title: galleryItem.title.trim(),
 				description: galleryItem.description,
 				collection_id: formData.collectionId,
 				width: galleryItem.width ? Number(galleryItem.width) : null,
 				height: galleryItem.height ? Number(galleryItem.height) : null,
-				image_url: cloudData.url,
-				image_width: cloudData.image_width,
-				image_height: cloudData.image_height,
+				media_url: cloudData.url,
+				media_width: cloudData.media_width,
+				media_height: cloudData.media_height,
+				media_type: cloudData.media_type,
+				duration: cloudData.duration,
 				cloudinary_public_id: cloudData.cloudinary_public_id,
-			});
-
-			setUploadProgress(prev => ({ ...prev, [galleryItem.id]: { ...prev[galleryItem.id], status: "uploading" } }));
+				_itemId: itemId,
+			};
 
 		};
 
-		if (uploadItems.length > 0) {
+		const results = await runWithConcurrency(formData.items, uploadOne, 3);
 
+		const successful = results.filter(Boolean) as NonNullable<typeof results[number]>[];
+		const hasError = successful.length !== formData.items.length;
+
+		const uploadItems = successful.map(({ _itemId, ...row }) => row);
+
+		if (uploadItems.length > 0) {
+			
 			const { error: batchError } = await uploadToGalleryBatch(uploadItems);
 
 			if (batchError) {
 
-				hasError = true;
-
 				setUploadProgress(prev => {
+
 					const next = { ...prev };
-					formData.items.forEach(item => {
-						if (next[item.id].status === "uploading") {
-							next[item.id].status = "error";
-							next[item.id].error = "Database save failed";
+
+					successful.forEach(s => {
+						if (next[s._itemId].status !== "error") {
+							next[s._itemId].status = "error";
+							next[s._itemId].error = "Database save failed";
 						}
 					});
+
 					return next;
+
 				});
 
-        console.log(batchError);
-				toast.error("Images saved to storage, but database entry failed.");
+				console.log(batchError);
 
-			} else {
+				toast.error("Files saved to storage, but database entry failed.");
+				setIsLoading(false);
 
-				setUploadProgress(prev => {
-
-					const next = { ...prev };
-
-					formData.items.forEach(item => {
-						if (next[item.id].status !== "error") next[item.id].status = "success";
-					});
-
-					return next;
-
-				})
+				return;
 
 			};
+
+			setUploadProgress(prev => {
+
+				const next = { ...prev };
+				successful.forEach(s => { next[s._itemId].status = "success"; });
+				return next;
+
+			});
 
 		};
 
@@ -273,7 +310,7 @@ export function Upload({
 			toast.success("All items uploaded successfully");
 			setTimeout(() => { resetForm(); setUploadProgress({}); }, 2000);
 
-		} else if (hasError) {
+		} else {
 			toast.error("Some items failed to upload. Please check errors.");
 		};
 

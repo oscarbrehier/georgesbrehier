@@ -1,12 +1,12 @@
 "use client"
 
-import { uploadImage } from "@/app/(dashboard)/actions/uploadImage";
+import { uploadMedia } from "@/app/(dashboard)/actions/media";
 import { cn } from "@/utils/utils";
 import { Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-type GalleryItemSubset = Pick<GalleryItem, "id" | "image_url" | "title">;
+type GalleryItemSubset = Pick<GalleryItem, "id" | "media_url" | "title">;
 
 export function ImageGallery({
 	images,
@@ -36,7 +36,7 @@ export function ImageGallery({
 
 		try {
 
-			const { data, error } = await uploadImage(file);
+			const { data, error } = await uploadMedia(file);
 
 			if (!error || !data?.url) {
 				toast("Image upload failed", { description: error });
@@ -45,7 +45,7 @@ export function ImageGallery({
 
 			const newItem: GalleryItemSubset = {
 				id: crypto.randomUUID(),
-				image_url: data.url,
+				media_url: data.url,
 				title: file.name,
 			};
 
@@ -84,7 +84,7 @@ export function ImageGallery({
 						>
 
 							<img
-								src={item.image_url}
+								src={item.media_url}
 								alt={item.title}
 							/>
 
