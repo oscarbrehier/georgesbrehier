@@ -43,7 +43,7 @@ export default function GalleryStack({
 					>
 
 						<Image
-							src={image.image_url}
+							src={image.media_url}
 							alt={image.title}
 							width={600}
 							height={800}

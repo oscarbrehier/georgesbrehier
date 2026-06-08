@@ -41,7 +41,7 @@ export default async function Page({
 		`
 			id,
 			title,
-			image_url,
+			media_url,
 			collection:collections!inner (
 				slug
 			)
