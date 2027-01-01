@@ -82,7 +82,9 @@ export function GalleryMarkup({
 								</div>
 
 								<div className="w-full mt-2 absolute top-full left-0">
-									<p className="text-neutral-600">{item.title}</p>
+									{collectionData?.show_titles !== false && (
+										<p className="text-neutral-600">{item.title}</p>
+									)}
 									<div className="space-y-0.5 mt-0.5">
 										<p className="text-neutral-600 text-xs">
 											{item.description}

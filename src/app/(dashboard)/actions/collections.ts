@@ -9,10 +9,11 @@ import { revalidatePath, revalidateTag } from "next/cache";
 export interface CollectionUpdatePayload {
 	title?: string;
 	slug?: string;
-	description: string | null;
+	description?: string | null;
 	is_default?: boolean;
 	is_visible?: boolean;
-	show_dimensions: boolean;
+	show_dimensions?: boolean;
+	show_titles?: boolean;
 	order?: number;
 };
 
@@ -99,7 +100,11 @@ export async function updateCollection(collectionId: string, data: Partial<Colle
 
 	};
 
-	let payload: CollectionUpdatePayload = { ...data, description: data.description?.trim() || null, show_dimensions: data.show_dimensions ?? true };
+	// Only touch fields that were actually provided, since callers send partial updates
+	const payload: CollectionUpdatePayload = { ...data };
+	if (data.description !== undefined) {
+		payload.description = data.description?.trim() || null;
+	};
 	if (data.title) {
 		payload.slug = createSlug(data.title);
 	};
@@ -151,12 +156,16 @@ export async function createCollection({
 	sectionId,
 	title: rawTitle,
 	description,
-	is_default: userWantsDefault
+	is_default: userWantsDefault,
+	show_dimensions = true,
+	show_titles = true
 }: {
 	sectionId: string;
 	title: string;
 	description: string;
 	is_default: boolean;
+	show_dimensions?: boolean;
+	show_titles?: boolean;
 }) {
 
 	if (!sectionId || !rawTitle) return { error: `${UI_LABELS.collection.capitalized} title and ${UI_LABELS.section.singular} ID are required.` };
@@ -178,7 +187,9 @@ export async function createCollection({
 		section_id: sectionId,
 		description: description?.trim() || null,
 		is_default: shouldBeDefault,
-		is_visible: true
+		is_visible: true,
+		show_dimensions,
+		show_titles
 	};
 
 	if (shouldBeDefault && defaultCollection) {

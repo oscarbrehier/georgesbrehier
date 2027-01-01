@@ -22,7 +22,8 @@ const initialForm = {
 	collectionTitle: "",
 	description: "",
 	isDefault: false,
-	showDimensions: true
+	showDimensions: true,
+	showTitles: true
 };
 
 export function CollectionForm({
@@ -42,6 +43,7 @@ export function CollectionForm({
 		description: initialData?.description ?? "",
 		isDefault: initialData?.is_default ?? false,
 		showDimensions: initialData?.show_dimensions ?? true,
+		showTitles: initialData?.show_titles ?? true,
 	});
 
 	const [formState, setFormState] = useState<FormState>({});
@@ -58,7 +60,9 @@ export function CollectionForm({
 			const { error } = await updateCollection(initialData.id, {
 				title: formData.collectionTitle,
 				description: formData.description,
-				is_default: formData.isDefault
+				is_default: formData.isDefault,
+				show_dimensions: formData.showDimensions,
+				show_titles: formData.showTitles
 			});
 
 			setFormState({ error, success: !error, message: !error ? "Updated!" : "" });
@@ -70,6 +74,8 @@ export function CollectionForm({
 				title: formData.collectionTitle,
 				description: formData.description,
 				is_default: formData.isDefault,
+				show_dimensions: formData.showDimensions,
+				show_titles: formData.showTitles,
 			});
 
 			setFormState(res);
@@ -202,6 +208,20 @@ export function CollectionForm({
 					/>
 					<div className="grid gap-2">
 						<Label htmlFor="showDimensions">Show dimensions</Label>
+					</div>
+				</div>
+
+				<div className="flex items-start gap-3">
+					<Checkbox
+						id="showTitles"
+						name="showTitles"
+						checked={formData.showTitles}
+						onCheckedChange={(checked) => {
+							setFormData(prev => ({ ...prev, showTitles: checked === true }));
+						}}
+					/>
+					<div className="grid gap-2">
+						<Label htmlFor="showTitles">Show titles</Label>
 					</div>
 				</div>
 

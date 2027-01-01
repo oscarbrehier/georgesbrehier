@@ -71,6 +71,7 @@ declare global {
 		is_visible: boolean;
 		position: number;
 		show_dimensions: boolean;
+		show_titles: boolean;
 		seo_title: string,
 		seo_description: string,
 		seo_og_image_url: string,
@@ -105,6 +106,7 @@ declare global {
 		position: number;
 		is_default: boolean;
 		show_dimensions: boolean;
+		show_titles: boolean;
 	};
 
 	interface GalleryCollectionWithSection extends GalleryCollection {
